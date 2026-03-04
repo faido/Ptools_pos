@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+aiohttp
+jinja2
+loguru
+requests
+pydantic
+python-dotenv
+python-multipart
