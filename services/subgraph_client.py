@@ -2,72 +2,88 @@ import aiohttp
 from typing import Dict, Any, List, Optional
 from logger import logger
 
-SUBGRAPH_URL = "https://subgraph-matic.poly.market/subgraphs/name/polymarket/matic-markets-4"
+# Polymarket Data API (REST) — основной источник данных для позиций и активности
+POSITIONS_API_URL = "https://data-api.polymarket.com/positions"
+ACTIVITY_API_URL = "https://data-api.polymarket.com/activity"
+
+# Goldsky Subgraph (GraphQL) — дополнительный источник для on-chain данных
+SUBGRAPH_URL = "https://api.goldsky.com/api/public/project_cl6mb8i9h0003e201j6li0diw/subgraphs/fpmm-subgraph/0.0.1/gn"
+
 
 class PolymarketSubgraphClient:
-    def __init__(self, endpoint: str = SUBGRAPH_URL):
-        self.endpoint = endpoint
+    """
+    Клиент для получения данных Polymarket.
+    
+    Использует REST Data API (data-api.polymarket.com) как основной источник,
+    т.к. он содержит данные CLOB-ордербука (современные сделки).
+    Goldsky fpmm-subgraph используется для проверки подключения к GraphQL.
+    """
 
-    async def _execute_query(self, query: str, variables: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        """Базовый метод для отправки GraphQL запросов."""
-        logger.debug(f"Отправка GraphQL запроса к {self.endpoint}")
+    def __init__(self):
+        self.positions_url = POSITIONS_API_URL
+        self.activity_url = ACTIVITY_API_URL
+        self.subgraph_url = SUBGRAPH_URL
+
+    # ──────────────────────────────────────────────────────────────────
+    #  GraphQL (Subgraph) — для проверки подключения / on-chain данных
+    # ──────────────────────────────────────────────────────────────────
+
+    async def execute_graphql(self, query: str, variables: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Отправляет GraphQL-запрос к Goldsky fpmm-subgraph."""
+        logger.debug(f"GraphQL запрос к {self.subgraph_url}")
         async with aiohttp.ClientSession() as session:
             try:
-                payload = {"query": query}
+                payload: Dict[str, Any] = {"query": query}
                 if variables:
                     payload["variables"] = variables
 
-                async with session.post(self.endpoint, json=payload, timeout=aiohttp.ClientTimeout(total=15)) as response:
+                async with session.post(
+                    self.subgraph_url,
+                    json=payload,
+                    timeout=aiohttp.ClientTimeout(total=15)
+                ) as response:
                     response.raise_for_status()
                     data = await response.json()
-                    
+
                     if "errors" in data:
                         logger.error(f"GraphQL ошибки: {data['errors']}")
                         raise Exception(f"GraphQL Error: {data['errors']}")
-                        
+
                     return data.get("data", {})
-                    
+
             except aiohttp.ClientError as e:
-                logger.error(f"Ошибка сети при запросе к Subgraph: {e}")
+                logger.error(f"Ошибка сети GraphQL: {e}")
                 raise
             except Exception as e:
-                logger.error(f"Непредвиденная ошибка API: {e}")
+                logger.error(f"Ошибка GraphQL API: {e}")
                 raise
 
-    async def get_user_positions(self, user_address: str) -> List[Dict[str, Any]]:
+    async def get_user_positions_graph(self, user_address: str) -> List[Dict[str, Any]]:
         """
-        Получает открытые позиции пользователя.
-        
-        Используется запрос к сущностям 'fpmmTrade' и 'fpmmFunding' 
-        или прямая выборка 'user' -> 'positions' в зависимости от схемы.
-        Так как мы работаем со стандартным графом Polymarket, запрашиваем сделки пользователя.
+        ПОЛУЧЕНИЕ ИЗ GRAPHQL: Получает последние сделки (позиции) пользователя из fpmm-subgraph.
         """
-        # Note: GraphQL schema needs to be specific.
-        # Polymarket Subgraph structure often uses 'fpmms', 'fpmmTrades', or 'fpmmPoolMemberships'.
-        # We will use a standard query for getting User data which often includes positions/trades.
-        # For simplicity and robustness, we fetch User's FPMMPoolMemberships which often represent positions.
         user_address = user_address.lower()
         query = """
         query GetUserPositions($user: String!) {
-          fpmmTrades(
-            where: {creator: $user}
-            orderBy: creationTimestamp
+          fpmmTransactions(
+            where: {user: $user}
+            orderBy: timestamp
             orderDirection: desc
             first: 50
           ) {
             id
-            title
             type
+            timestamp
+            user
+            tradeAmount
+            feeAmount
             outcomeIndex
-            outcomeTokensBought
-            creationTimestamp
-            fpmm {
+            outcomeTokensAmount
+            market {
               id
-              question {
-                id
-                title
-              }
-              outcomes
+              outcomeTokenPrices
+              collateralVolume
+              tradesQuantity
             }
           }
         }
@@ -75,43 +91,153 @@ class PolymarketSubgraphClient:
         variables = {"user": user_address}
         
         try:
-            logger.info(f"Запрос позиций для адреса: {user_address}")
-            result = await self._execute_query(query, variables)
-            trades = result.get("fpmmTrades", [])
-            logger.info(f"Успешно получено {len(trades)} сделок для {user_address}")
+            logger.info(f"Запрос позиций (GraphQL) для адреса: {user_address}")
+            result = await self.execute_graphql(query, variables)
+            trades = result.get("fpmmTransactions", [])
+            logger.info(f"Успешно получено {len(trades)} сделок (GraphQL) для {user_address}")
+            logger.info(f"Данные позиций (GraphQL): {trades}")
             return trades
         except Exception as e:
-            logger.error(f"Не удалось получить позиции пользователя {user_address}: {e}")
+            logger.error(f"Не удалось получить позиции (GraphQL) для {user_address}: {e}")
             return []
 
-    async def get_user_profile(self, user_address: str) -> Dict[str, Any]:
+    async def get_user_profile_graph(self, user_address: str) -> Dict[str, Any]:
         """
-        Получает профиль пользователя (базовая статистика).
+        ПОЛУЧЕНИЕ ИЗ GRAPHQL: Получает профиль пользователя на основе его сделок в fpmm-subgraph.
         """
         user_address = user_address.lower()
         query = """
-        query GetUser($user: String!) {
-          user(id: $user) {
+        query GetUserProfile($user: String!) {
+          fpmmTransactions(
+            where: {user: $user}
+            first: 1
+          ) {
             id
-            creationTimestamp
+            timestamp
+            user
           }
         }
         """
         variables = {"user": user_address}
         
         try:
-            result = await self._execute_query(query, variables)
-            user_data = result.get("user")
+            logger.info(f"Запрос профиля (GraphQL) для адреса: {user_address}")
+            result = await self.execute_graphql(query, variables)
+            txs = result.get("fpmmTransactions", [])
+            logger.info(f"Данные профиля (GraphQL) для {user_address}: {txs}")
             
-            if user_data:
-                logger.info(f"Профиль {user_address} найден.")
-                return user_data
+            if txs:
+                return {
+                    "id": user_address,
+                    "firstSeen": txs[0].get("timestamp"),
+                    "found": True,
+                    "source": "GraphQL"
+                }
             else:
-                logger.warning(f"Профиль {user_address} не найден в Subgraph.")
-                return {"id": user_address, "creationTimestamp": None, "notFound": True}
+                return {"id": user_address, "notFound": True, "source": "GraphQL"}
         except Exception as e:
-            logger.error(f"Не удалось получить профиль пользователя {user_address}: {e}")
-            return {"id": user_address, "error": str(e)}
+            logger.error(f"Не удалось получить профиль (GraphQL) для {user_address}: {e}")
+            return {"id": user_address, "error": str(e), "source": "GraphQL"}
 
-# Единый экземпляр клиента для использования в приложении
+    # ──────────────────────────────────────────────────────────────────
+    #  REST Data API — основной источник данных
+    # ──────────────────────────────────────────────────────────────────
+
+    async def get_user_positions(self, user_address: str) -> List[Dict[str, Any]]:
+        """
+        Получает открытые позиции пользователя из Polymarket Data API.
+        
+        Возвращает список позиций с полями:
+          title, outcome, size, avgPrice, curPrice, cashPnl, percentPnl,
+          icon, slug, redeemable и другие.
+        """
+        user_address = user_address.lower()
+        logger.info(f"Запрос позиций для адреса: {user_address}")
+
+        async with aiohttp.ClientSession() as session:
+            try:
+                params = {"user": user_address}
+                async with session.get(
+                    self.positions_url,
+                    params=params,
+                    timeout=aiohttp.ClientTimeout(total=15)
+                ) as response:
+                    response.raise_for_status()
+                    data = await response.json()
+
+                    # API может вернуть список или объект с полем "value"
+                    if isinstance(data, list):
+                        positions = data
+                    elif isinstance(data, dict):
+                        positions = data if "title" in data else data.get("positions", [data] if "size" in data else [])
+                    else:
+                        positions = []
+
+                    logger.info(f"Получено {len(positions)} позиций для {user_address}")
+                    logger.info(f"Данные позиций для {user_address}: {positions}")
+                    return positions
+
+            except aiohttp.ClientError as e:
+                logger.error(f"Ошибка сети при запросе позиций для {user_address}: {e}")
+                return []
+            except Exception as e:
+                logger.error(f"Ошибка при запросе позиций для {user_address}: {e}")
+                return []
+
+    async def get_user_profile(self, user_address: str) -> Dict[str, Any]:
+        """
+        Получает профиль пользователя из Polymarket Activity API.
+        
+        Возвращает словарь с полями:
+          id, name, pseudonym, profileImage, bio, found/notFound
+        """
+        user_address = user_address.lower()
+        logger.info(f"Запрос профиля для адреса: {user_address}")
+
+        async with aiohttp.ClientSession() as session:
+            try:
+                params = {"user": user_address, "limit": 1}
+                async with session.get(
+                    self.activity_url,
+                    params=params,
+                    timeout=aiohttp.ClientTimeout(total=15)
+                ) as response:
+                    response.raise_for_status()
+                    data = await response.json()
+
+                    # Нормализация ответа
+                    if isinstance(data, list):
+                        activities = data
+                    elif isinstance(data, dict):
+                        activities = data.get("value", data.get("activities", []))
+                    else:
+                        activities = []
+
+                    logger.info(f"Данные профиля для {user_address}: {activities}")
+
+                    if activities and len(activities) > 0:
+                        first = activities[0]
+                        profile = {
+                            "id": user_address,
+                            "name": first.get("name", ""),
+                            "pseudonym": first.get("pseudonym", ""),
+                            "profileImage": first.get("profileImage", ""),
+                            "bio": first.get("bio", ""),
+                            "found": True,
+                        }
+                        logger.info(f"Профиль {user_address} найден: {profile['name']}")
+                        return profile
+                    else:
+                        logger.warning(f"Профиль {user_address} не найден.")
+                        return {"id": user_address, "notFound": True}
+
+            except aiohttp.ClientError as e:
+                logger.error(f"Ошибка сети при запросе профиля для {user_address}: {e}")
+                return {"id": user_address, "error": str(e)}
+            except Exception as e:
+                logger.error(f"Ошибка при запросе профиля для {user_address}: {e}")
+                return {"id": user_address, "error": str(e)}
+
+
+# Единый экземпляр клиента
 subgraph_client = PolymarketSubgraphClient()

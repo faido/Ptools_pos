@@ -1,13 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profile - {{ address[:8] }}...</title>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-dark: #090a0f;
@@ -17,20 +14,19 @@
             --accent-blue: #2173DF;
             --accent-green: #10B981;
             --accent-red: #EF4444;
+            --accent-yellow: #F59E0B;
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
             --text-subtle: #64748b;
         }
 
         body {
-            margin: 0;
-            padding: 0;
+            margin: 0; padding: 0;
             font-family: 'Inter', sans-serif;
             background-color: var(--bg-dark);
             color: var(--text-main);
             min-height: 100vh;
-            background-image:
-                linear-gradient(to bottom, rgba(33, 115, 223, 0.05) 0%, transparent 400px);
+            background-image: linear-gradient(to bottom, rgba(33, 115, 223, 0.05) 0%, transparent 400px);
         }
 
         header {
@@ -38,82 +34,55 @@
             border-bottom: 1px solid var(--border-glass);
             background: rgba(9, 10, 15, 0.8);
             backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+            position: sticky; top: 0; z-index: 100;
+            display: flex; align-items: center; justify-content: space-between;
         }
 
         .logo {
-            font-weight: 700;
-            font-size: 1.25rem;
-            color: var(--text-main);
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
+            font-weight: 700; font-size: 1.25rem;
+            color: var(--text-main); text-decoration: none;
+            display: flex; align-items: center; gap: 0.5rem;
         }
 
-        .container {
-            max-width: 1000px;
-            margin: 0 auto;
-            padding: 2rem;
-        }
+        .container { max-width: 1000px; margin: 0 auto; padding: 2rem; }
 
         /* Profile Header */
         .profile-header {
-            margin-bottom: 3rem;
-            padding: 2rem;
+            margin-bottom: 3rem; padding: 2rem;
             background: var(--card-glass);
             border: 1px solid var(--border-glass);
             border-radius: 24px;
-            display: flex;
-            align-items: center;
-            gap: 2rem;
+            display: flex; align-items: center; gap: 2rem;
         }
 
         .avatar {
-            width: 80px;
-            height: 80px;
-            border-radius: 50%;
+            width: 80px; height: 80px; border-radius: 50%;
             background: linear-gradient(135deg, var(--accent-blue) 0%, #8B5CF6 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 2rem;
-            font-weight: bold;
-            color: white;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2rem; font-weight: bold; color: white;
             box-shadow: 0 10px 25px -5px rgba(33, 115, 223, 0.4);
+            overflow: hidden;
         }
 
-        .profile-info h1 {
-            margin: 0 0 0.5rem 0;
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+        .profile-info h1 { margin: 0 0 0.25rem 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+        .profile-info .address {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 1.5rem;
-            letter-spacing: -0.02em;
+            font-size: 0.85rem; color: var(--text-muted);
         }
 
         .badge {
-            display: inline-block;
-            padding: 0.25rem 0.75rem;
-            border-radius: 20px;
-            font-size: 0.875rem;
-            font-weight: 500;
-            background: rgba(255, 255, 255, 0.1);
-            color: var(--text-muted);
+            display: inline-block; padding: 0.25rem 0.75rem;
+            border-radius: 20px; font-size: 0.8rem; font-weight: 500;
+            background: rgba(33, 115, 223, 0.15); color: var(--accent-blue);
+            margin-top: 0.5rem;
         }
 
-        /* Section Title */
         .section-title {
-            font-size: 1.25rem;
-            font-weight: 600;
+            font-size: 1.25rem; font-weight: 600;
             margin-bottom: 1.5rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
+            display: flex; align-items: center; gap: 0.5rem;
         }
 
         /* Positions Grid */
@@ -126,102 +95,69 @@
         .position-card {
             background: var(--card-glass);
             border: 1px solid var(--border-glass);
-            border-radius: 16px;
-            padding: 1.5rem;
+            border-radius: 16px; padding: 1.5rem;
             transition: all 0.3s ease;
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
+            display: flex; flex-direction: column; gap: 0.75rem;
         }
 
         .position-card:hover {
             transform: translateY(-4px);
             background: var(--card-glass-hover);
             border-color: rgba(255, 255, 255, 0.1);
-            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
         }
 
+        .market-header { display: flex; align-items: center; gap: 0.75rem; }
+        .market-icon {
+            width: 40px; height: 40px; border-radius: 8px;
+            object-fit: cover; flex-shrink: 0;
+        }
         .market-title {
-            font-size: 1.05rem;
-            font-weight: 500;
-            line-height: 1.4;
-            margin: 0;
-            color: var(--text-main);
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            /* Limit to 2 lines */
-            -webkit-box-orient: vertical;
-            overflow: hidden;
+            font-size: 0.95rem; font-weight: 500; line-height: 1.3;
+            margin: 0; color: var(--text-main);
+            display: -webkit-box; -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical; overflow: hidden;
         }
 
-        .trade-info {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding-top: 1rem;
-            border-top: 1px dashed rgba(255, 255, 255, 0.1);
+        .stats-row {
+            display: flex; justify-content: space-between;
+            padding: 0.5rem 0; border-top: 1px dashed rgba(255,255,255,0.06);
         }
-
-        .trade-amount {
+        .stat-label { font-size: 0.8rem; color: var(--text-subtle); }
+        .stat-value {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 1.2rem;
-            font-weight: 600;
+            font-size: 0.85rem; font-weight: 500;
         }
 
-        .trade-outcome {
-            padding: 0.35rem 0.75rem;
-            border-radius: 8px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            text-transform: uppercase;
-        }
+        .pnl-positive { color: var(--accent-green); }
+        .pnl-negative { color: var(--accent-red); }
 
-        .outcome-yes {
-            background: rgba(16, 185, 129, 0.15);
-            color: var(--accent-green);
+        .outcome-badge {
+            display: inline-block; padding: 0.2rem 0.6rem;
+            border-radius: 6px; font-size: 0.8rem; font-weight: 600;
         }
-
-        .outcome-no {
-            background: rgba(239, 68, 68, 0.15);
-            color: var(--accent-red);
-        }
+        .outcome-yes { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); }
+        .outcome-no  { background: rgba(239, 68, 68, 0.15);  color: var(--accent-red); }
 
         .empty-state {
-            text-align: center;
-            padding: 4rem 2rem;
-            background: var(--card-glass);
-            border-radius: 24px;
-            border: 1px dashed var(--border-glass);
-            color: var(--text-muted);
+            text-align: center; padding: 4rem 2rem;
+            background: var(--card-glass); border-radius: 24px;
+            border: 1px dashed var(--border-glass); color: var(--text-muted);
         }
 
-        .empty-state svg {
-            width: 48px;
-            height: 48px;
-            margin-bottom: 1rem;
-            opacity: 0.5;
-        }
-
-        /* Error state */
         .error-banner {
             background: rgba(239, 68, 68, 0.1);
             border: 1px solid rgba(239, 68, 68, 0.3);
-            color: #fca5a5;
-            padding: 1rem 1.5rem;
-            border-radius: 12px;
-            margin-bottom: 2rem;
-            display: flex;
-            align-items: center;
-            gap: 1rem;
+            color: #fca5a5; padding: 1rem 1.5rem;
+            border-radius: 12px; margin-bottom: 2rem;
+            display: flex; align-items: center; gap: 1rem;
         }
     </style>
 </head>
-
 <body>
     <header>
         <a href="/" class="logo">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
                 <polyline points="2 17 12 22 22 17"></polyline>
                 <polyline points="2 12 12 17 22 12"></polyline>
@@ -232,96 +168,92 @@
 
     <div class="container">
 
-        {% if profile.error %}
+        {% if profile.error is defined and profile.error %}
         <div class="error-banner">
-            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="12" y1="8" x2="12" y2="12"></line>
-                <line x1="12" y1="16" x2="12.01" y2="16"></line>
-            </svg>
-            Error fetching profile: {{ profile.error }}
-        </div>
-        {% elif profile.notFound %}
-        <div class="error-banner"
-            style="background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.3); color: #fcd34d;">
-            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="12" y1="8" x2="12" y2="12"></line>
-                <line x1="12" y1="16" x2="12.01" y2="16"></line>
-            </svg>
-            User not found in Subgraph or has no activity.
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            Error: {{ profile.error }}
         </div>
         {% endif %}
 
         <div class="profile-header">
             <div class="avatar">
-                {{ address[2:4] | upper }}
+                {% if profile.profileImage %}
+                    <img src="{{ profile.profileImage }}" alt="avatar">
+                {% else %}
+                    {{ address[2:4] | upper }}
+                {% endif %}
             </div>
             <div class="profile-info">
-                <h1>{{ address[:8] }}...{{ address[-6:] }}</h1>
-                <div class="badge">
-                    Polymarket Trader
-                </div>
+                <h1>{{ profile.name if profile.name else 'Unknown User' }}</h1>
+                <div class="address">{{ address }}</div>
+                {% if profile.pseudonym %}
+                    <div class="badge">{{ profile.pseudonym }}</div>
+                {% endif %}
             </div>
         </div>
 
         <h2 class="section-title">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path
-                    d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
-                </path>
-                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
             </svg>
-            Recent Trades (Positions)
+            Positions ({{ positions | length }})
         </h2>
 
         {% if positions %}
         <div class="positions-grid">
-            {% for trade in positions %}
+            {% for pos in positions %}
             <div class="position-card">
-                <h3 class="market-title">
-                    {{ trade.fpmm.question.title if trade.fpmm and trade.fpmm.question else trade.title if trade.title
-                    else 'Unknown Market' }}
-                </h3>
+                <div class="market-header">
+                    {% if pos.icon %}
+                        <img class="market-icon" src="{{ pos.icon }}" alt="">
+                    {% endif %}
+                    <h3 class="market-title">{{ pos.title if pos.title else 'Unknown Market' }}</h3>
+                </div>
 
-                <div style="flex-grow: 1;"></div>
-
-                <div class="trade-info">
-                    <span class="trade-amount">{{ trade.outcomeTokensBought }} <span
-                            style="font-size: 0.8em; color: var(--text-muted)">Shares</span></span>
-
-                    {% if trade.outcomeIndex == 0 %}
-                    <span class="trade-outcome outcome-yes">Yes</span>
-                    {% elif trade.outcomeIndex == 1 %}
-                    <span class="trade-outcome outcome-no">No</span>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    {% if pos.outcome == 'Yes' %}
+                        <span class="outcome-badge outcome-yes">{{ pos.outcome }}</span>
+                    {% elif pos.outcome == 'No' %}
+                        <span class="outcome-badge outcome-no">{{ pos.outcome }}</span>
                     {% else %}
-                    <span class="trade-outcome"
-                        style="background: rgba(255,255,255,0.1); color: var(--text-main);">Option {{ trade.outcomeIndex
-                        }}</span>
+                        <span class="outcome-badge" style="background:rgba(255,255,255,0.1);color:var(--text-main);">{{ pos.outcome }}</span>
+                    {% endif %}
+                    
+                    {% if pos.redeemable %}
+                        <span class="outcome-badge" style="background:rgba(245,158,11,0.15);color:var(--accent-yellow);">Redeemable</span>
                     {% endif %}
                 </div>
 
-                <div style="font-size: 0.8rem; color: var(--text-subtle); margin-top: -0.5rem;">
-                    Type: {{ trade.type }}
+                <div class="stats-row">
+                    <span class="stat-label">Size</span>
+                    <span class="stat-value">{{ "%.2f" | format(pos.size) }} shares</span>
+                </div>
+                <div class="stats-row">
+                    <span class="stat-label">Avg Price / Current</span>
+                    <span class="stat-value">{{ "%.4f" | format(pos.avgPrice) }} → {{ "%.4f" | format(pos.curPrice) }}</span>
+                </div>
+                <div class="stats-row">
+                    <span class="stat-label">PnL ($)</span>
+                    <span class="stat-value {% if pos.cashPnl >= 0 %}pnl-positive{% else %}pnl-negative{% endif %}">
+                        {% if pos.cashPnl >= 0 %}+{% endif %}{{ "%.2f" | format(pos.cashPnl) }}
+                    </span>
+                </div>
+                <div class="stats-row">
+                    <span class="stat-label">PnL (%)</span>
+                    <span class="stat-value {% if pos.percentPnl >= 0 %}pnl-positive{% else %}pnl-negative{% endif %}">
+                        {% if pos.percentPnl >= 0 %}+{% endif %}{{ "%.2f" | format(pos.percentPnl) }}%
+                    </span>
                 </div>
             </div>
             {% endfor %}
         </div>
         {% else %}
         <div class="empty-state">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="8" y1="12" x2="16" y2="12"></line>
-            </svg>
             <h3>No positions found</h3>
-            <p>This address hasn't made any recent trades or doesn't exist.</p>
+            <p>This address has no open positions on Polymarket.</p>
         </div>
         {% endif %}
 
     </div>
 </body>
-
 </html>
